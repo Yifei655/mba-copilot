@@ -8,9 +8,9 @@ import {
   FolderUp,
   Menu,
   MessageSquarePlus,
+  Rocket,
   Send,
   Settings,
-  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
@@ -21,6 +21,7 @@ import DocumentTree from './components/DocumentTree';
 import PasswordGate from './components/PasswordGate';
 import SetupDiagnostics from './components/SetupDiagnostics';
 import SettingsModal, { loadSettings } from './components/SettingsModal';
+import { StudyBar, Welcome } from './components/StudyTools';
 import type {
   ChatResponse,
   ChatSettings,
@@ -33,6 +34,7 @@ import type {
 } from './types';
 import { DEFAULT_SETTINGS } from './types';
 import { chatToMarkdown, notesFilename } from '@/lib/export-chat';
+import { studyPrompt, type StudyTool } from '@/lib/study-tools';
 import { summarizeUploads } from '@/lib/upload-summary';
 import {
   DESELECTED_KEY,
@@ -251,15 +253,14 @@ export default function Home() {
     }
   }, [error]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
+  const sendMessage = async (text: string) => {
+    if (!text.trim() || isLoading) return;
     // undefined searches every document, [] none, and null means the document list
     // hasn't loaded, so the ticks can't be honoured yet (see lib/selection.ts).
     const scope = retrievalScope(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
     if (scope === null) return;
 
-    const userMessage = input.trim();
+    const userMessage = text.trim();
     setInput('');
     setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
     setIsLoading(true);
@@ -306,6 +307,14 @@ export default function Home() {
       setIsLoading(false);
     }
   };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void sendMessage(input);
+  };
+
+  // A study tool sends right away, about whatever is typed in the message box.
+  const runStudyTool = (tool: StudyTool) => void sendMessage(studyPrompt(tool, input));
 
   const processFiles = useCallback(async (files: File[]) => {
     if (files.length === 0) return;
@@ -661,14 +670,9 @@ export default function Home() {
     }
   };
 
-  const suggestedQuestions = [
-    'What are the key concepts in my uploaded materials?',
-    'Summarize the main points from my documents',
-    'Help me understand the frameworks discussed',
-    'What are the practical applications mentioned?',
-  ];
-
   const searchScope = scopeLabel(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
+  // Study tools need something to study: a loaded list with at least one ticked document.
+  const studyOff = isLoading || !documentsLoaded || selectedDocIds.length === 0;
 
   const handleNewChat = () => {
     if (messages.length > 0 && !confirm('Start a new chat? Current conversation will be cleared.')) {
@@ -877,7 +881,7 @@ export default function Home() {
               <Menu className="w-5 h-5 text-white" />
             </button>
             <div className="flex-1">
-              <h1 className="text-xl font-semibold text-white">MBA Copilot</h1>
+              <h1 className="text-xl font-semibold text-white">MBA Copilot · Mission Control</h1>
               <div className="flex items-center gap-3">
                 <p className="text-sm text-columbia-100 hidden sm:block">
                   Searching {searchScope}
@@ -940,27 +944,7 @@ export default function Home() {
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6">
             {messages.length === 0 ? (
-              <div className="max-w-2xl mx-auto text-center py-8 sm:py-12">
-                <Sparkles className="w-12 h-12 mx-auto mb-4 text-ranger-500" />
-                <h2 className="text-2xl font-semibold text-slate-800 mb-2">
-                  Welcome to MBA Copilot
-                </h2>
-                <p className="text-slate-600 mb-8">
-                  Upload your course materials and ask questions. I&apos;ll help you understand
-                  concepts, summarize readings, and prepare for discussions.
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {suggestedQuestions.map((q, i) => (
-                    <button
-                      key={i}
-                      onClick={() => setInput(q)}
-                      className="p-3 text-left text-sm text-slate-600 bg-white border border-slate-200 rounded-lg hover:border-ranger-500 hover:bg-ranger-100 transition-colors"
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <Welcome disabled={studyOff} onPick={runStudyTool} />
             ) : (
               <div className="max-w-3xl mx-auto space-y-6">
                 {messages.map((msg, i) => (
@@ -968,11 +952,16 @@ export default function Home() {
                     key={i}
                     className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
+                    {msg.role === 'assistant' && (
+                      <span className="hidden sm:flex w-9 h-9 mr-3 flex-shrink-0 items-center justify-center rounded-full bg-columbia-700">
+                        <Rocket className="w-5 h-5 text-ranger-400" />
+                      </span>
+                    )}
                     <div
                       className={`max-w-[90%] sm:max-w-[85%] ${
                         msg.role === 'user'
                           ? 'bg-columbia-600 text-white'
-                          : 'bg-white border border-slate-200'
+                          : 'bg-white border border-slate-200 border-l-4 border-l-ranger-400'
                       } rounded-2xl px-4 py-3 shadow-sm`}
                     >
                       <div
@@ -1052,6 +1041,7 @@ export default function Home() {
 
           {/* Input */}
           <div className="border-t border-slate-200 bg-white p-4">
+            {messages.length > 0 && <StudyBar disabled={studyOff} onPick={runStudyTool} />}
             <form onSubmit={handleSubmit} className="max-w-3xl mx-auto flex gap-3">
               <input
                 type="text"
@@ -1066,13 +1056,13 @@ export default function Home() {
                         ? 'No documents ticked: tick one in the sidebar to search it...'
                         : `Ask about ${searchScope}...`
                 }
-                className="flex-1 px-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-columbia-500 focus:border-transparent transition-shadow"
+                className="flex-1 min-w-0 px-5 py-3 border-2 border-columbia-200 rounded-full focus:outline-none focus:ring-2 focus:ring-columbia-500 focus:border-transparent transition-shadow"
                 disabled={isLoading}
               />
               <button
                 type="submit"
                 disabled={!input.trim() || isLoading || !documentsLoaded}
-                className="px-4 py-3 bg-ranger-400 text-columbia-900 rounded-xl hover:bg-ranger-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="px-4 py-3 bg-ranger-400 text-columbia-900 rounded-full hover:bg-ranger-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 title={documentsLoaded ? 'Send message' : 'Waiting for your documents to load'}
               >
                 <Send className="w-5 h-5" />
