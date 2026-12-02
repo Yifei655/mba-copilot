@@ -8,17 +8,27 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // The main color (space-ranger purple). The name stays "columbia" so course
+        // updates to the screens still apply cleanly.
         columbia: {
-          50: '#f0f7ff',
-          100: '#e0efff',
-          200: '#b9dfff',
-          300: '#7cc4ff',
-          400: '#36a5ff',
-          500: '#0c87f2',
-          600: '#006fcf',
-          700: '#0058a7',
-          800: '#004a8a',
-          900: '#003d72',
+          50: '#f7f3fc',
+          100: '#ede4f8',
+          200: '#dccbf1',
+          300: '#c2a3e6',
+          400: '#a375d7',
+          500: '#8650c4',
+          600: '#6f35ad',
+          700: '#5c2a90',
+          800: '#4a2275',
+          900: '#35185a',
+        },
+        // The accent color (lime green).
+        ranger: {
+          100: '#ecf9d5',
+          300: '#bfe96f',
+          400: '#9fd836',
+          500: '#84c11f',
+          700: '#4c7311',
         },
       },
     },

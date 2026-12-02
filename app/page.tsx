@@ -3,6 +3,7 @@
 import {
   ChevronDown,
   ChevronRight,
+  Download,
   FileText,
   FolderUp,
   Menu,
@@ -31,6 +32,7 @@ import type {
   UploadResponse,
 } from './types';
 import { DEFAULT_SETTINGS } from './types';
+import { chatToMarkdown, notesFilename } from '@/lib/export-chat';
 import { summarizeUploads } from '@/lib/upload-summary';
 import {
   DESELECTED_KEY,
@@ -678,6 +680,17 @@ export default function Home() {
     setExpandedSources(new Set());
   };
 
+  const handleDownloadNotes = () => {
+    const now = new Date();
+    const blob = new Blob([chatToMarkdown(messages, now)], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = notesFilename(now);
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const toggleSources = (messageIndex: number) => {
     const newExpanded = new Set(expandedSources);
     if (newExpanded.has(messageIndex)) {
@@ -726,7 +739,7 @@ export default function Home() {
     <PasswordGate>
       <div className="flex flex-col h-screen">
         {diagnostics && !diagnostics.ok && <SetupDiagnostics result={diagnostics} />}
-        <div className="flex flex-1 min-h-0 bg-slate-50">
+        <div className="flex flex-1 min-h-0 bg-white">
         {/* Error Banner */}
         {error && (
           <div className="fixed top-0 left-0 right-0 z-50 bg-red-500 text-white px-4 py-2 text-center text-sm">
@@ -754,7 +767,7 @@ export default function Home() {
             transition: isResizing ? 'none' : 'width 0.3s'
           }}
         >
-          <div className="p-4 border-b border-slate-200">
+          <div className="p-4 border-b-4 border-ranger-400">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-semibold text-slate-800">Documents</h2>
               <button
@@ -844,7 +857,7 @@ export default function Home() {
               onMouseDown={handleMouseDown}
               className="absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-columbia-400 transition-colors group"
               style={{
-                backgroundColor: isResizing ? '#93c5fd' : 'transparent'
+                backgroundColor: isResizing ? '#9fd836' : 'transparent'
               }}
             >
               <div className="absolute top-0 right-0 w-1 h-full group-hover:w-1 group-hover:bg-columbia-500" />
@@ -855,18 +868,18 @@ export default function Home() {
         {/* Main Chat Area */}
         <main className="flex-1 flex flex-col min-w-0">
           {/* Header */}
-          <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex items-center gap-4">
+          <header className="bg-columbia-800 border-b-4 border-ranger-400 px-4 sm:px-6 py-4 flex items-center gap-4">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+              className="p-2 hover:bg-columbia-700 rounded-lg transition-colors"
               title={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
             >
-              <Menu className="w-5 h-5 text-slate-600" />
+              <Menu className="w-5 h-5 text-white" />
             </button>
             <div className="flex-1">
-              <h1 className="text-xl font-semibold text-slate-800">MBA Copilot</h1>
+              <h1 className="text-xl font-semibold text-white">MBA Copilot</h1>
               <div className="flex items-center gap-3">
-                <p className="text-sm text-slate-500 hidden sm:block">
+                <p className="text-sm text-columbia-100 hidden sm:block">
                   Searching {searchScope}
                 </p>
                 {messages.length > 0 && (
@@ -875,10 +888,10 @@ export default function Home() {
                       <div
                         className={`h-full transition-all duration-300 ${
                           tokenStats.percentage > 80
-                            ? 'bg-red-500'
+                            ? 'bg-red-400'
                             : tokenStats.percentage > 50
                             ? 'bg-yellow-500'
-                            : 'bg-green-500'
+                            : 'bg-ranger-400'
                         }`}
                         style={{ width: `${tokenStats.percentage}%` }}
                       />
@@ -886,10 +899,10 @@ export default function Home() {
                     <span
                       className={`text-xs font-medium ${
                         tokenStats.percentage > 80
-                          ? 'text-red-600'
+                          ? 'text-red-300'
                           : tokenStats.percentage > 50
-                          ? 'text-yellow-600'
-                          : 'text-slate-500'
+                          ? 'text-yellow-300'
+                          : 'text-columbia-100'
                       }`}
                       title={`${tokenStats.totalTokens.toLocaleString()} / ${tokenStats.contextLimit.toLocaleString()} tokens`}
                     >
@@ -900,18 +913,27 @@ export default function Home() {
               </div>
             </div>
             <button
+              onClick={handleDownloadNotes}
+              disabled={messages.length === 0}
+              className="p-2 hover:bg-columbia-700 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Download notes"
+              aria-label="Download notes"
+            >
+              <Download className="w-5 h-5 text-ranger-300" />
+            </button>
+            <button
               onClick={handleNewChat}
-              className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+              className="p-2 hover:bg-columbia-700 rounded-lg transition-colors"
               title="New Chat"
             >
-              <MessageSquarePlus className="w-5 h-5 text-slate-600" />
+              <MessageSquarePlus className="w-5 h-5 text-white" />
             </button>
             <button
               onClick={() => setSettingsOpen(true)}
-              className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+              className="p-2 hover:bg-columbia-700 rounded-lg transition-colors"
               title="Settings"
             >
-              <Settings className="w-5 h-5 text-slate-600" />
+              <Settings className="w-5 h-5 text-white" />
             </button>
           </header>
 
@@ -919,7 +941,7 @@ export default function Home() {
           <div className="flex-1 overflow-y-auto p-4 sm:p-6">
             {messages.length === 0 ? (
               <div className="max-w-2xl mx-auto text-center py-8 sm:py-12">
-                <Sparkles className="w-12 h-12 mx-auto mb-4 text-columbia-500" />
+                <Sparkles className="w-12 h-12 mx-auto mb-4 text-ranger-500" />
                 <h2 className="text-2xl font-semibold text-slate-800 mb-2">
                   Welcome to MBA Copilot
                 </h2>
@@ -932,7 +954,7 @@ export default function Home() {
                     <button
                       key={i}
                       onClick={() => setInput(q)}
-                      className="p-3 text-left text-sm text-slate-600 bg-white border border-slate-200 rounded-lg hover:border-columbia-400 hover:bg-columbia-50 transition-colors"
+                      className="p-3 text-left text-sm text-slate-600 bg-white border border-slate-200 rounded-lg hover:border-ranger-500 hover:bg-ranger-100 transition-colors"
                     >
                       {q}
                     </button>
@@ -971,7 +993,7 @@ export default function Home() {
                             ) : (
                               <ChevronRight className="w-4 h-4 text-columbia-500" />
                             )}
-                            <span className="w-1 h-4 bg-columbia-500 rounded"></span>
+                            <span className="w-1 h-4 bg-ranger-500 rounded"></span>
                             Sources Used ({msg.sources.length})
                           </button>
                           {msg.weakMatches && (
@@ -994,7 +1016,7 @@ export default function Home() {
                                         {source.filename}
                                       </span>
                                     </div>
-                                    <span className="text-xs font-bold text-columbia-600 bg-columbia-100 px-2 py-0.5 rounded-full">
+                                    <span className="text-xs font-bold text-columbia-800 bg-ranger-300 px-2 py-0.5 rounded-full">
                                       {Math.round(source.score * 100)}%
                                     </span>
                                   </div>
@@ -1050,7 +1072,7 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={!input.trim() || isLoading || !documentsLoaded}
-                className="px-4 py-3 bg-columbia-600 text-white rounded-xl hover:bg-columbia-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="px-4 py-3 bg-ranger-400 text-columbia-900 rounded-xl hover:bg-ranger-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 title={documentsLoaded ? 'Send message' : 'Waiting for your documents to load'}
               >
                 <Send className="w-5 h-5" />
